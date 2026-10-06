@@ -529,10 +529,24 @@ function emptyProgrammeItem(): ProgrammeItemState {
 }
 
 function ClassicalProgrammeEditor({ items, set }: { items: ProgrammeItemState[]; set: (v: ProgrammeItemState[]) => void }) {
+  const dragIndex = useRef<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+
   function update(i: number, patch: Partial<ProgrammeItemState>) {
     const next = [...items];
     next[i] = { ...next[i], ...patch };
     set(next);
+  }
+
+  function handleDrop(targetIndex: number) {
+    const from = dragIndex.current;
+    if (from === null || from === targetIndex) { setDragOver(null); return; }
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(targetIndex, 0, moved);
+    set(next);
+    dragIndex.current = null;
+    setDragOver(null);
   }
 
   return (
@@ -540,9 +554,16 @@ function ClassicalProgrammeEditor({ items, set }: { items: ProgrammeItemState[];
       <div className="text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Programme</div>
       <div className="space-y-3">
         {items.map((item, i) => (
-          <div key={i} className="border border-neutral-100 rounded-lg p-3 space-y-2.5">
+          <div key={i}
+            draggable
+            onDragStart={() => { dragIndex.current = i; }}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(i); }}
+            onDragLeave={() => setDragOver(null)}
+            onDrop={() => handleDrop(i)}
+            onDragEnd={() => { dragIndex.current = null; setDragOver(null); }}
+            className={`border rounded-lg p-3 space-y-2.5 transition-colors ${dragOver === i ? "border-neutral-400 bg-neutral-50" : "border-neutral-100"}`}>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-neutral-300 w-5 text-right flex-shrink-0">{i + 1}.</span>
+              <span className="text-neutral-200 cursor-grab active:cursor-grabbing flex-shrink-0 select-none" style={{ fontSize: 14, letterSpacing: "-1px" }}>⠿</span>
               <div className="flex-1 min-w-0">
                 <MusicalPiecePicker
                   value={item.piece_id !== null || item.piece_title ? { id: item.piece_id, title: item.piece_title, composer: item.composer, composer_text: item.composer_text } : null}
@@ -551,11 +572,11 @@ function ClassicalProgrammeEditor({ items, set }: { items: ProgrammeItemState[];
               </div>
               <button type="button" onClick={() => set(items.filter((_, j) => j !== i))} className="text-neutral-200 hover:text-red-400 text-xs flex-shrink-0">✕</button>
             </div>
-            <div className="pl-7">
+            <div className="pl-6">
               <div className="text-[10px] uppercase tracking-widest text-neutral-400 mb-1">Soloists</div>
               <SoloistsPicker soloists={item.soloists} set={(v) => update(i, { soloists: v })} />
             </div>
-            <div className="pl-7">
+            <div className="pl-6">
               <input className={`${inputCls} text-xs py-1`} placeholder="Notes (optional)" value={item.notes}
                 onChange={(e) => update(i, { notes: e.target.value })} />
             </div>
@@ -975,7 +996,7 @@ export default function AddEvent({ initialEvent }: { initialEvent?: EventDetail 
             <SearchCombo label="Festival (optional)" endpoint="festivals" value={base.festival as NamedRef | null} onChange={(v) => setBaseField("festival", v)} displayFn={(i) => [i.name, i.edition].filter(Boolean).join(" ")} />
             {type === "exhibition" && (
               <div>
-                <SearchCombo label="Museum visit (optional)" endpoint="museum-visits" value={base.visit as NamedRef | null} onChange={(v) => { setBaseField("visit", v); setBaseField("newVisit", false); }} allowCreate={false} showOnFocus displayFn={(i) => String(i.name ?? "")} />
+                <SearchCombo label="Museum visit (optional)" endpoint="museum-visits" value={base.visit as NamedRef | null} onChange={(v) => { setBaseField("visit", v); setBaseField("newVisit", false); }} allowCreate={false} displayFn={(i) => String(i.name ?? "")} />
                 {!(base.visit as NamedRef | null) && (
                   <label className="flex items-center gap-2 mt-2 cursor-pointer">
                     <input type="checkbox" checked={!!(base.newVisit)} onChange={(e) => setBaseField("newVisit", e.target.checked)} className="rounded border-neutral-300" />
