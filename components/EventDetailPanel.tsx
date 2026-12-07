@@ -13,6 +13,7 @@ import {
 import type { EventListItem, EventDetail, NamedRef } from "@/lib/types";
 import EventTypeIcon from "./EventTypeIcon";
 import { useGuest } from "./GuestContext";
+import { formatLanguages } from "@/lib/languages";
 
 const REVIEW_PROMPTS_ENTHUSIASM = [
   "Name one scene or image you'd describe to someone at the pub.",
@@ -765,6 +766,8 @@ export default function EventDetailPanel({ open, eventId, preview, onClose, onNa
                     <Field label="Venue"><button onClick={() => navigate("venue", event.venue.id)} className="hover:text-neutral-900 hover:underline underline-offset-2">{event.venue.name}</button></Field>
                     {event.venue_path.map((v: NamedRef) => <div key={v.id} className="text-xs text-neutral-400"><button onClick={() => navigate("venue", v.id)} className="hover:text-neutral-700 hover:underline underline-offset-2">{v.name}</button></div>)}
                   </div>
+
+                  {formatLanguages(event.language) && <Field label="Language">{formatLanguages(event.language)}</Field>}
 
                   {event.festival && <Field label="Festival"><button onClick={() => navigate("festival", event.festival!.id)} className="hover:text-neutral-900 hover:underline underline-offset-2">{event.festival.name}</button></Field>}
                   {event.visit && <Field label="Visit"><button onClick={() => navigate("museum_visit", event.visit!.id)} className="hover:text-neutral-900 hover:underline underline-offset-2">Visit to {event.visit.venue.name} · {event.visit.date}{event.visit.payment_method ? ` · ${event.visit.payment_method.name}` : ""}</button></Field>}

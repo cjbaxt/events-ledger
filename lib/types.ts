@@ -62,6 +62,7 @@ export interface EventDetail {
   review: string | null;
   links: Array<{ url: string; label?: string }> | null;
   data_completeness: string | null;
+  language: string[] | null;
   full_description: string | null;
   ai_summary: string | null;
   description_source_url: string | null;

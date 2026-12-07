@@ -8,6 +8,7 @@ import {
 import type { PaymentMethod, ProgrammeItemSave } from "@/lib/api";
 import type { EventDetail } from "@/lib/types";
 import EventTypeIcon from "./EventTypeIcon";
+import { COMMON_LANGUAGES, LANGUAGE_NONE, LANGUAGE_NONE_LABEL, defaultLanguage } from "@/lib/languages";
 import NobProgrammeFetcher from "./NobProgrammeFetcher";
 import ConcertgebouwProgrammeFetcher from "./ConcertgebouwProgrammeFetcher";
 
@@ -702,6 +703,7 @@ function buildPayload(type: string, base: Record<string, unknown>, ext: Ext): Re
     payment_method_id: (base.payment_method as PaymentMethod | null)?.id ?? null,
     notes: base.notes || null, rating: base.rating ?? null, rating_context: base.rating_context || null,
     review: base.review || null, data_completeness: base.data_completeness || null,
+    language: (base.language as string[] | undefined)?.length ? base.language : null,
     full_description: base.full_description || null, ai_summary: base.ai_summary || null,
     description_source_url: base.description_source_url || null, subtype: base.subtype || null,
     links: (base.links as LinkRow[] | undefined)?.filter((l) => l.url).map((l) => ({ url: l.url, ...(l.label ? { label: l.label } : {}), ...(l.description ? { description: l.description } : {}) })) ?? null,
@@ -734,6 +736,7 @@ function initFromEvent(event: EventDetail): { base: Record<string, unknown>; ext
     visit: event.visit ? { id: event.visit.id, name: `Visit to ${event.visit.venue.name} — ${event.visit.date}${event.visit.payment_method ? ` · ${event.visit.payment_method.name}` : ""}` } : null,
     rating: event.rating ?? null, rating_context: event.rating_context ?? "", review: event.review ?? "",
     notes: event.notes ?? "", data_completeness: event.data_completeness ?? "",
+    language: event.language ?? [],
     full_description: event.full_description ?? "", ai_summary: event.ai_summary ?? "",
     description_source_url: event.description_source_url ?? "",
     links: (event.links ?? []).map((l: Record<string, string>) => ({ url: l.url ?? "", label: l.label ?? "", description: l.description ?? "" })),
@@ -936,7 +939,7 @@ export default function AddEvent({ initialEvent }: { initialEvent?: EventDetail 
           <h2 className="font-serif text-xl text-neutral-900 mb-6">What kind of event?</h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {EVENT_TYPES.map((t) => (
-              <button key={t} type="button" onClick={() => { if (editMode && t !== type) setExt({}); setType(t); setStep("basic"); }} className={`flex flex-col items-center gap-2 border rounded-xl py-4 px-2 transition-colors hover:border-neutral-400 ${type === t ? "border-neutral-800 bg-neutral-50" : "border-neutral-100"}`}>
+              <button key={t} type="button" onClick={() => { if (editMode && t !== type) setExt({}); if (!editMode) setBase((b) => (b.language as string[] | undefined)?.length ? b : { ...b, language: defaultLanguage(t) }); setType(t); setStep("basic"); }} className={`flex flex-col items-center gap-2 border rounded-xl py-4 px-2 transition-colors hover:border-neutral-400 ${type === t ? "border-neutral-800 bg-neutral-50" : "border-neutral-100"}`}>
                 <span className="text-neutral-500"><EventTypeIcon type={t} size={20} /></span>
                 <span className="text-[11px] text-neutral-600 text-center leading-tight">{TYPE_LABELS[t]}</span>
               </button>
@@ -1016,6 +1019,22 @@ export default function AddEvent({ initialEvent }: { initialEvent?: EventDetail 
                 <datalist id={`subtypes-${type}`}>{SUBTYPES[type!].map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}</datalist>
               </Field>
             )}
+            {(() => {
+              const langs = (base.language as string[] | undefined) ?? [];
+              const none = langs.includes(LANGUAGE_NONE);
+              const extra = langs.filter((l) => l !== LANGUAGE_NONE && !COMMON_LANGUAGES.includes(l));
+              const toggle = (l: string) => setBaseField("language", langs.includes(l) ? langs.filter((x) => x !== l) : [...langs.filter((x) => x !== LANGUAGE_NONE), l]);
+              const chip = (active: boolean) => `text-xs px-2.5 py-1 rounded-full border transition-colors ${active ? "border-neutral-800 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"}`;
+              return (
+                <Field label="Language">
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => setBaseField("language", none ? [] : [LANGUAGE_NONE])} className={chip(none)}>{LANGUAGE_NONE_LABEL}</button>
+                    {[...COMMON_LANGUAGES, ...extra].map((l) => <button key={l} type="button" onClick={() => toggle(l)} className={chip(langs.includes(l))}>{l}</button>)}
+                    <input className="text-xs px-2.5 py-1 rounded-full border border-dashed border-neutral-200 w-24 focus:outline-none focus:border-neutral-400" placeholder="+ other" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = e.currentTarget.value.trim(); if (v && !langs.includes(v)) toggle(v); e.currentTarget.value = ""; } }} />
+                  </div>
+                </Field>
+              );
+            })()}
             <div className="flex justify-end pt-2">
               <button type="button" disabled={!canProceedBasic()} onClick={() => setStep(ExtFields ? "details" : "take")} className="bg-neutral-900 text-white text-sm rounded-lg px-6 py-2.5 hover:bg-neutral-700 transition-colors disabled:opacity-40">Next →</button>
             </div>

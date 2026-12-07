@@ -184,7 +184,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       venue_id, festival_id, visit_id, payment_method_id,
       price_paid, currency,
       rating, rating_context, notes, review, links,
-      data_completeness, full_description, ai_summary, description_source_url,
+      data_completeness, language, full_description, ai_summary, description_source_url,
       venue:venue_id(id, name, city, parent_id, parent:parent_id(id, name, parent_id, grandparent:parent_id(id, name)))
     `)
     .eq("id", id)
@@ -245,6 +245,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     review: e.review,
     links: e.links,
     data_completeness: e.data_completeness,
+    language: (e as Record<string, unknown>).language as string[] | null ?? null,
     full_description: e.full_description,
     ai_summary: e.ai_summary,
     description_source_url: e.description_source_url,
@@ -263,7 +264,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   const baseAllowed = ["rating", "review", "price_paid", "currency", "notes", "rating_context",
     "title", "date", "time", "end_time", "venue_id", "festival_id", "visit_id", "payment_method_id", "subtype", "type",
-    "data_completeness", "full_description", "ai_summary", "description_source_url", "links"];
+    "data_completeness", "full_description", "ai_summary", "description_source_url", "links", "language"];
   const baseUpdate: Record<string, unknown> = {};
   for (const key of baseAllowed) { if (key in body) baseUpdate[key] = body[key]; }
 
