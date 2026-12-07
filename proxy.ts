@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isValidGuestToken } from "@/lib/guest-tokens";
 
 const GUEST_COOKIE = "guest_session";
 
@@ -8,7 +9,7 @@ export async function proxy(request: NextRequest) {
 
   // If a valid guest token is in the URL, set the guest cookie and redirect clean
   const token = searchParams.get("token");
-  if (token && token === process.env.GUEST_TOKEN) {
+  if (token && isValidGuestToken(token)) {
     const url = request.nextUrl.clone();
     url.searchParams.delete("token");
     const res = NextResponse.redirect(url);
@@ -39,7 +40,7 @@ export async function proxy(request: NextRequest) {
   if (user) return supabaseResponse;
 
   // No real session: fall back to guest cookie — validate against current token so rotation kicks existing sessions out
-  if (process.env.GUEST_TOKEN && request.cookies.get(GUEST_COOKIE)?.value === process.env.GUEST_TOKEN) {
+  if (isValidGuestToken(request.cookies.get(GUEST_COOKIE)?.value)) {
     return NextResponse.next({ request });
   }
 

@@ -3,6 +3,7 @@ import { Inter, Playfair_Display } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { GuestContext } from "@/components/GuestContext";
+import { isValidGuestToken } from "@/lib/guest-tokens";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-serif", display: "swap" });
@@ -28,8 +29,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
-  const guestToken = process.env.GUEST_TOKEN;
-  const isGuest = !!guestToken && store.get("guest_session")?.value === guestToken;
+  const isGuest = isValidGuestToken(store.get("guest_session")?.value);
   return (
     <html lang="en" className={`h-full ${inter.variable} ${playfair.variable}`}>
       <body className="min-h-full antialiased">

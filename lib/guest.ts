@@ -1,18 +1,16 @@
 import { type NextRequest } from "next/server";
 import { cookies } from "next/headers";
+import { isValidGuestToken } from "./guest-tokens";
 
 const COOKIE = "guest_session";
 
 export function isGuestRequest(req: NextRequest): boolean {
-  const token = process.env.GUEST_TOKEN;
-  return !!token && req.cookies.get(COOKIE)?.value === token;
+  return isValidGuestToken(req.cookies.get(COOKIE)?.value);
 }
 
 export async function isGuestServer(): Promise<boolean> {
-  const token = process.env.GUEST_TOKEN;
-  if (!token) return false;
   const store = await cookies();
-  return store.get(COOKIE)?.value === token;
+  return isValidGuestToken(store.get(COOKIE)?.value);
 }
 
 export function guestDenied() {
