@@ -4,6 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { fetchEvents, patchEventRating, fetchAllPersons, fetchAllEnsembles, eventTimestamp } from "@/lib/api";
 import type { EventListItem } from "@/lib/types";
 import EventTypeIcon from "./EventTypeIcon";
+import { LANGUAGE_NONE } from "@/lib/languages";
+import { PRE_YEAR } from "./Timeline";
 
 const TYPE_LABELS: Record<string, string> = {
   comedy: "Comedy", theatre: "Theatre", exhibition: "Exhibition",
@@ -420,6 +422,97 @@ function StaticStars({ rating }: { rating: number }) {
         );
       })}
     </span>
+  );
+}
+
+type LangDim = "type" | "year" | "city";
+const LANG_DIMS: { id: LangDim; label: string }[] = [{ id: "type", label: "By type" }, { id: "year", label: "By year" }, { id: "city", label: "By city" }];
+const CITY_COLORS = ["#4a7abf", "#c45c32", "#2a9e8c", "#d4a02a", "#9a4abf", "#7a8c3a"];
+const OTHER_COLOR = "#cfcfcf";
+
+function LanguagesTab({ events, onLanguageClick }: { events: EventListItem[]; onLanguageClick: (language: string) => void }) {
+  const [dim, setDim] = useState<LangDim>("type");
+  const withLang = events.filter((e) => e.language?.length);
+  const spoken = withLang.filter((e) => !e.language!.includes(LANGUAGE_NONE));
+  const wordless = withLang.length - spoken.length;
+  const notOnlyEnglish = spoken.filter((e) => e.language!.some((l) => l !== "English")).length;
+
+  const byLang = new Map<string, EventListItem[]>();
+  for (const e of spoken) for (const l of e.language!) byLang.set(l, [...(byLang.get(l) ?? []), e]);
+  const rows = [...byLang.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  if (!rows.length) return <p className="text-sm text-neutral-400">No languages recorded yet.</p>;
+
+  const topCities = [...spoken.reduce((m, e) => m.set(e.venue_city || "Unknown", (m.get(e.venue_city || "Unknown") ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1]).slice(0, CITY_COLORS.length).map(([c]) => c);
+  const keyOf = (e: EventListItem): string => {
+    if (dim === "type") return e.type;
+    if (dim === "year") return e.date.slice(0, 4) < String(PRE_YEAR) ? `<${PRE_YEAR}` : e.date.slice(0, 4);
+    const city = e.venue_city || "Unknown";
+    return topCities.includes(city) ? city : "Other";
+  };
+  const totals = new Map<string, number>();
+  for (const e of spoken) totals.set(keyOf(e), (totals.get(keyOf(e)) ?? 0) + 1);
+  const keys = [...totals.keys()].sort((a, b) => {
+    if (dim === "year") return a.localeCompare(b);
+    if (a === "Other") return 1;
+    if (b === "Other") return -1;
+    return totals.get(b)! - totals.get(a)!;
+  });
+  const colorOf = (k: string): string => {
+    if (dim === "type") return TYPE_COLORS[k] ?? OTHER_COLOR;
+    if (dim === "year") return `hsl(210, 55%, ${keys.length > 1 ? 82 - (keys.indexOf(k) / (keys.length - 1)) * 42 : 60}%)`;
+    return k === "Other" ? OTHER_COLOR : CITY_COLORS[topCities.indexOf(k)] ?? OTHER_COLOR;
+  };
+  const labelOf = (k: string) => (dim === "type" ? TYPE_LABELS[k] ?? k : k);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          { n: rows.length, label: "Languages" },
+          { n: notOnlyEnglish, label: "Not only English" },
+          { n: wordless, label: "Language not a problem" },
+        ].map((t) => (
+          <div key={t.label} className="rounded-xl border border-neutral-100 px-3.5 py-3">
+            <div className="font-serif text-2xl text-neutral-900">{t.n}</div>
+            <div className="text-[9px] uppercase tracking-widest text-neutral-400 leading-snug">{t.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex gap-1.5">
+          {LANG_DIMS.map((d) => (
+            <button key={d.id} onClick={() => setDim(d.id)} className={`text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full border transition-colors ${dim === d.id ? "border-neutral-800 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-500 hover:border-neutral-400"}`}>{d.label}</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1">
+          {keys.map((k) => (
+            <span key={k} className="flex items-center gap-1 text-[10px] text-neutral-400"><span className="w-2 h-2 rounded-full" style={{ background: colorOf(k) }} />{labelOf(k)}</span>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-1">
+        {rows.map(([lang, evts]) => {
+          const counts = new Map<string, number>();
+          for (const e of evts) counts.set(keyOf(e), (counts.get(keyOf(e)) ?? 0) + 1);
+          return (
+            <div key={lang} className="px-3 py-2.5 rounded-xl hover:bg-neutral-50 transition-colors">
+              <div className="flex items-baseline gap-3">
+                <button onClick={() => onLanguageClick(lang)} className="flex-1 text-left text-sm text-neutral-900 hover:underline underline-offset-2">{lang}</button>
+                <span className="text-xs text-neutral-400 flex-shrink-0">×{evts.length}</span>
+              </div>
+              <div className="mt-1.5 flex h-1.5 gap-px rounded-full overflow-hidden">
+                {keys.filter((k) => counts.has(k)).map((k) => (
+                  <div key={k} title={`${labelOf(k)}: ${counts.get(k)}`} style={{ width: `${(counts.get(k)! / evts.length) * 100}%`, background: colorOf(k) }} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -931,20 +1024,21 @@ function OverTimeTab({ events, onEventClick }: { events: EventListItem[]; onEven
 }
 
 
-const TABS = ["By type", "Standouts", "Artists", "Venues", "Over time"] as const;
+const TABS = ["By type", "Standouts", "Artists", "Venues", "Languages", "Over time"] as const;
 type Tab = typeof TABS[number];
 
 const TAB_SLUG: Record<Tab, string> = {
-  "By type": "by-type", "Standouts": "standouts", "Artists": "artists", "Venues": "venues", "Over time": "over-time",
+  "By type": "by-type", "Standouts": "standouts", "Artists": "artists", "Venues": "venues", "Languages": "languages", "Over time": "over-time",
 };
 const SLUG_TAB: Record<string, Tab> = Object.fromEntries(
   (Object.entries(TAB_SLUG) as [Tab, string][]).map(([t, s]) => [s, t])
 );
 
-export default function Stats({ onEventClick, onEntityClick, onVenueClick, refreshKey }: {
+export default function Stats({ onEventClick, onEntityClick, onVenueClick, onLanguageClick, refreshKey }: {
   onEventClick: (id: string) => void;
   onEntityClick: (id: string, kind: "person" | "ensemble" | null, name?: string) => void;
   onVenueClick: (id: string, name?: string) => void;
+  onLanguageClick: (language: string) => void;
   refreshKey?: number;
 }) {
   const router = useRouter();
@@ -986,6 +1080,7 @@ export default function Stats({ onEventClick, onEntityClick, onVenueClick, refre
       {tab === "Standouts" && <StandoutsTab events={events} onEventClick={onEventClick} />}
       {tab === "Artists" && <ArtistsTab events={events} onEntityClick={onEntityClick} />}
       {tab === "Venues" && <VenuesTab events={events} onVenueClick={onVenueClick} />}
+      {tab === "Languages" && <LanguagesTab events={events} onLanguageClick={onLanguageClick} />}
       {tab === "Over time" && <OverTimeTab events={events} onEventClick={onEventClick} />}
     </div>
   );

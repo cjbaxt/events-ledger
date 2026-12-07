@@ -38,6 +38,7 @@ export interface EventListItem {
   primary_entity_kind: "person" | "ensemble" | null;
   has_review: boolean;
   has_essay: boolean;
+  language: string[] | null;
 }
 
 export interface EventDetail {

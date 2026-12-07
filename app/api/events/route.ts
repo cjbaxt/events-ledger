@@ -115,6 +115,7 @@ export async function GET(req: NextRequest) {
     title: r.title as string,
     venue_id: r.venue_id as string,
     venue_name: r.venue_name as string,
+    venue_city: (r.venue_city as string | null) ?? null,
     venue_parent_id: r.venue_parent_id as string | null ?? null,
     venue_parent_name: r.venue_parent_name as string | null ?? null,
     festival_id: r.festival_id as string | null,
@@ -130,6 +131,7 @@ export async function GET(req: NextRequest) {
     primary_entity_kind: r.primary_entity_kind as "person" | "ensemble" | null,
     has_review: r.has_review as boolean,
     has_essay: r.has_essay as boolean,
+    language: (r.language as string[] | null) ?? null,
   }));
 
   const res = NextResponse.json(items);

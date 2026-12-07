@@ -26,7 +26,7 @@ function FringeBadge({ year }: { year: string }) {
 }
 
 const PAGE_SIZE = 30;
-const PRE_YEAR = 2014;
+export const PRE_YEAR = 2014;
 const PRE_BUCKET = `pre-${PRE_YEAR}`;
 
 const MONTH_NAMES = [

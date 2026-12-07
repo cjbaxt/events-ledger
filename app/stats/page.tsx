@@ -4,7 +4,7 @@ import Nav from "@/components/Nav";
 import Stats from "@/components/Stats";
 import EventDetailPanel from "@/components/EventDetailPanel";
 
-type NavKind = "person" | "venue" | "ensemble" | "festival" | "payment_method";
+type NavKind = "person" | "venue" | "ensemble" | "festival" | "payment_method" | "language";
 type DirectTarget = { kind: NavKind; id: string; hint?: string } | null;
 
 export default function StatsPage() {
@@ -46,12 +46,18 @@ export default function StatsPage() {
     setPanelOpen(true);
   }, []);
 
+  const handleLanguageClick = useCallback((language: string) => {
+    setSelectedId(null);
+    setDirectTarget({ kind: "language", id: language, hint: language });
+    setPanelOpen(true);
+  }, []);
+
   return (
     <div className="min-h-screen bg-white">
       <Nav />
       <main className="max-w-2xl mx-auto px-4 pt-4 pb-24 md:pt-20 md:pb-8">
         <Suspense fallback={<div className="flex items-center justify-center h-32 text-neutral-300 text-xs uppercase tracking-widest">Loading…</div>}>
-          <Stats onEventClick={handleEventClick} onEntityClick={handleEntityClick} onVenueClick={handleVenueClick} refreshKey={statsRefreshKey} />
+          <Stats onEventClick={handleEventClick} onEntityClick={handleEntityClick} onVenueClick={handleVenueClick} onLanguageClick={handleLanguageClick} refreshKey={statsRefreshKey} />
         </Suspense>
       </main>
       <EventDetailPanel

@@ -122,6 +122,11 @@ async function filterFromCache(ids: string[]): Promise<EventListItem[]> {
   return all.filter((e) => set.has(e.id));
 }
 
+export async function fetchLanguageEvents(language: string): Promise<EventListItem[]> {
+  const all = await getEventsCache();
+  return all.filter((e) => e.language?.includes(language));
+}
+
 export async function fetchPersonEvents(id: string): Promise<EventListItem[]> {
   const ids = await fetchEntityEventIds(`/api/persons/${id}/events`);
   return filterFromCache(ids);

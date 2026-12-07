@@ -4,7 +4,7 @@ import { IconX, IconExternalLink, IconChevronLeft, IconCheck, IconWriting, IconA
 import {
   fetchEvent, fetchPerson, fetchPersonEvents,
   fetchVenue, fetchVenueEvents, fetchEnsemble, fetchEnsembleEvents,
-  fetchFestival, fetchFestivalEvents, fetchPaymentMethodEvents, fetchMuseumVisit, fetchMuseumVisitEvents,
+  fetchFestival, fetchFestivalEvents, fetchPaymentMethodEvents, fetchLanguageEvents, fetchMuseumVisit, fetchMuseumVisitEvents,
   fetchWork, fetchWorkEvents, updateWork,
   fetchPiece, fetchPieceEvents, updatePiece,
   patchEventRating, patchEventPrice, patchEventReview,
@@ -13,7 +13,7 @@ import {
 import type { EventListItem, EventDetail, NamedRef } from "@/lib/types";
 import EventTypeIcon from "./EventTypeIcon";
 import { useGuest } from "./GuestContext";
-import { formatLanguages } from "@/lib/languages";
+import { LANGUAGE_NONE, LANGUAGE_NONE_LABEL } from "@/lib/languages";
 
 const REVIEW_PROMPTS_ENTHUSIASM = [
   "Name one scene or image you'd describe to someone at the pub.",
@@ -250,9 +250,9 @@ function ExtensionFields({ extension, type, onPersonClick, onEnsembleClick, onWo
   );
 }
 
-type NavKind = "person" | "venue" | "ensemble" | "festival" | "museum_visit" | "payment_method" | "work" | "piece";
+type NavKind = "person" | "venue" | "ensemble" | "festival" | "museum_visit" | "payment_method" | "work" | "piece" | "language";
 interface NavTarget { kind: NavKind; id: string; hint?: string; }
-const NAV_LABELS: Record<NavKind, string> = { person: "Person", venue: "Venue", ensemble: "Ensemble", festival: "Festival", museum_visit: "Museum visit", payment_method: "Payment method", work: "Work", piece: "Classical piece" };
+const NAV_LABELS: Record<NavKind, string> = { person: "Person", venue: "Venue", ensemble: "Ensemble", festival: "Festival", museum_visit: "Museum visit", language: "Language", payment_method: "Payment method", work: "Work", piece: "Classical piece" };
 
 const PERSON_ROLE_VOCAB = ["Comedian", "Actor", "Singer", "Opera Singer", "Dancer", "Choreographer", "Musician", "Conductor", "Composer", "Circus Performer", "Drag Performer", "Cabaret Performer", "Burlesque Performer", "Host", "Writer", "Playwright", "Director", "Producer", "Visual Artist", "Curator"];
 const ENSEMBLE_ROLE_VOCAB = ["Theatre Company", "Dance Company", "Circus Company", "Opera Company", "Ballet Company", "Orchestra", "Band", "Production Company", "Comedy Group", "Cabaret Company", "Duo"];
@@ -263,7 +263,7 @@ async function fetchNavName(kind: NavKind, id: string, hint?: string): Promise<s
   if (kind === "venue") { const v = await fetchVenue(id); return [v.name, v.city].filter(Boolean).join(", "); }
   if (kind === "festival") { const f = await fetchFestival(id); return [f.name, f.edition].filter(Boolean).join(" "); }
   if (kind === "museum_visit") { const v = await fetchMuseumVisit(id); return `Visit to ${v.venue.name} · ${v.date}`; }
-  if (kind === "payment_method") return id;
+  if (kind === "payment_method" || kind === "language") return id;
   if (kind === "work") return (await fetchWork(id)).title;
   if (kind === "piece") { const p = await fetchPiece(id); return [p.title, p.movement].filter(Boolean).join(" — "); }
   return (await fetchEnsemble(id)).name;
@@ -274,6 +274,7 @@ async function fetchNavEvents(kind: NavKind, id: string): Promise<EventListItem[
   if (kind === "festival") return fetchFestivalEvents(id);
   if (kind === "museum_visit") return fetchMuseumVisitEvents(id);
   if (kind === "payment_method") return fetchPaymentMethodEvents(id);
+  if (kind === "language") return fetchLanguageEvents(id);
   if (kind === "work") return fetchWorkEvents(id);
   if (kind === "piece") return fetchPieceEvents(id);
   return fetchEnsembleEvents(id);
@@ -767,7 +768,13 @@ export default function EventDetailPanel({ open, eventId, preview, onClose, onNa
                     {event.venue_path.map((v: NamedRef) => <div key={v.id} className="text-xs text-neutral-400"><button onClick={() => navigate("venue", v.id)} className="hover:text-neutral-700 hover:underline underline-offset-2">{v.name}</button></div>)}
                   </div>
 
-                  {formatLanguages(event.language) && <Field label="Language">{formatLanguages(event.language)}</Field>}
+                  {event.language?.length ? (
+                    <Field label="Language">
+                      {event.language.includes(LANGUAGE_NONE)
+                        ? LANGUAGE_NONE_LABEL
+                        : event.language.map((l, i) => <span key={l}>{i > 0 && " · "}<button onClick={() => navigate("language", l)} className="hover:text-neutral-900 hover:underline underline-offset-2">{l}</button></span>)}
+                    </Field>
+                  ) : null}
 
                   {event.festival && <Field label="Festival"><button onClick={() => navigate("festival", event.festival!.id)} className="hover:text-neutral-900 hover:underline underline-offset-2">{event.festival.name}</button></Field>}
                   {event.visit && <Field label="Visit"><button onClick={() => navigate("museum_visit", event.visit!.id)} className="hover:text-neutral-900 hover:underline underline-offset-2">Visit to {event.visit.venue.name} · {event.visit.date}{event.visit.payment_method ? ` · ${event.visit.payment_method.name}` : ""}</button></Field>}
