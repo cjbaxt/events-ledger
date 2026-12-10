@@ -253,6 +253,50 @@ function SearchCombo({ label, endpoint, value, onChange, optional = true, displa
 }
 
 
+const OTHER = "__other__";
+
+function SubtypeSelect({ options, value, onChange }: { options: string[]; value: string; onChange: (v: string) => void }) {
+  const [custom, setCustom] = useState(false);
+  const listed = options.includes(value) ? options : value ? [value, ...options] : options;
+  return (
+    <div className="space-y-2">
+      <select className={inputCls} value={custom ? OTHER : value} onChange={(e) => { if (e.target.value === OTHER) { setCustom(true); onChange(""); } else { setCustom(false); onChange(e.target.value); } }}>
+        <option value="">Select a subtype…</option>
+        {listed.map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {custom && <input autoFocus className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Type a subtype" />}
+    </div>
+  );
+}
+
+function LanguagePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [custom, setCustom] = useState(false);
+  const label = (l: string) => (l === LANGUAGE_NONE ? LANGUAGE_NONE_LABEL : l);
+  const add = (l: string) => onChange(l === LANGUAGE_NONE ? [LANGUAGE_NONE] : [...value.filter((x) => x !== LANGUAGE_NONE), l]);
+  const choices = [LANGUAGE_NONE, ...COMMON_LANGUAGES].filter((l) => !value.includes(l));
+  return (
+    <div className="space-y-2">
+      <select className={inputCls} value="" onChange={(e) => { if (e.target.value === OTHER) setCustom(true); else if (e.target.value) add(e.target.value); }}>
+        <option value="">{value.length ? "Add another language…" : "Select a language…"}</option>
+        {choices.map((l) => <option key={l} value={l}>{label(l)}</option>)}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {custom && <input autoFocus className={inputCls} placeholder="Type a language and press Enter" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = e.currentTarget.value.trim(); if (v && !value.includes(v)) add(v); setCustom(false); } }} onBlur={() => setCustom(false)} />}
+      {value.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {value.map((l) => (
+            <span key={l} className="inline-flex items-center gap-1 text-xs text-neutral-700 bg-neutral-50 border border-neutral-200 rounded-md pl-2 pr-1 py-0.5">
+              {label(l)}
+              <button type="button" aria-label={`Remove ${label(l)}`} onClick={() => onChange(value.filter((x) => x !== l))} className="text-neutral-400 hover:text-neutral-800 px-1">×</button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StarPicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   const [hover, setHover] = useState<number | null>(null);
   const displayed = hover ?? value ?? 0;
@@ -1015,26 +1059,12 @@ export default function AddEvent({ initialEvent }: { initialEvent?: EventDetail 
             )}
             {SUBTYPES[type!] && (
               <Field label="Subtype">
-                <input className={inputCls} list={`subtypes-${type}`} value={(base.subtype as string) ?? ""} onChange={(e) => setBaseField("subtype", e.target.value)} placeholder="select or type a subtype" />
-                <datalist id={`subtypes-${type}`}>{SUBTYPES[type!].map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}</datalist>
+                <SubtypeSelect options={SUBTYPES[type!]} value={(base.subtype as string) ?? ""} onChange={(v) => setBaseField("subtype", v)} />
               </Field>
             )}
-            {(() => {
-              const langs = (base.language as string[] | undefined) ?? [];
-              const none = langs.includes(LANGUAGE_NONE);
-              const extra = langs.filter((l) => l !== LANGUAGE_NONE && !COMMON_LANGUAGES.includes(l));
-              const toggle = (l: string) => setBaseField("language", langs.includes(l) ? langs.filter((x) => x !== l) : [...langs.filter((x) => x !== LANGUAGE_NONE), l]);
-              const chip = (active: boolean) => `text-xs px-2.5 py-1 rounded-full border transition-colors ${active ? "border-neutral-800 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"}`;
-              return (
-                <Field label="Language">
-                  <div className="flex flex-wrap gap-1.5">
-                    <button type="button" onClick={() => setBaseField("language", none ? [] : [LANGUAGE_NONE])} className={chip(none)}>{LANGUAGE_NONE_LABEL}</button>
-                    {[...COMMON_LANGUAGES, ...extra].map((l) => <button key={l} type="button" onClick={() => toggle(l)} className={chip(langs.includes(l))}>{l}</button>)}
-                    <input className="text-xs px-2.5 py-1 rounded-full border border-dashed border-neutral-200 w-24 focus:outline-none focus:border-neutral-400" placeholder="+ other" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = e.currentTarget.value.trim(); if (v && !langs.includes(v)) toggle(v); e.currentTarget.value = ""; } }} />
-                  </div>
-                </Field>
-              );
-            })()}
+            <Field label="Language">
+              <LanguagePicker value={(base.language as string[] | undefined) ?? []} onChange={(v) => setBaseField("language", v)} />
+            </Field>
             <div className="flex justify-end pt-2">
               <button type="button" disabled={!canProceedBasic()} onClick={() => setStep(ExtFields ? "details" : "take")} className="bg-neutral-900 text-white text-sm rounded-lg px-6 py-2.5 hover:bg-neutral-700 transition-colors disabled:opacity-40">Next →</button>
             </div>

@@ -188,7 +188,7 @@ function ExtensionFields({ extension, type, onPersonClick, onEnsembleClick, onWo
                 <li key={i} className="text-sm">
                   <span className="text-neutral-400 mr-2">{item.order as number}.</span>
                   {piece
-                    ? <button onClick={() => onPieceClick(piece.id)} className="text-neutral-800 hover:underline underline-offset-2 hover:text-neutral-900 text-left">{namedStr(piece)}</button>
+                    ? <button onClick={() => (item.piece ? onPieceClick : onWorkClick)(piece.id)} className="text-neutral-800 hover:underline underline-offset-2 hover:text-neutral-900 text-left">{namedStr(piece)}</button>
                     : <span className="text-neutral-800">—</span>}
                   {(composer || choreographer) && <span className="text-neutral-500"> — <ClickableRef obj={(composer ?? choreographer)!} onClick={onPersonClick} /></span>}
                   {notes && <div className="text-xs text-neutral-400 mt-0.5 ml-4">{notes}</div>}
